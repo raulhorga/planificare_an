@@ -1,45 +1,247 @@
 'use strict';
 const BASE='https://calc.domainepublic.net', ROOM='glo9m1jolj7l';
 const HEADER=['record_type','id','date','title','place','type','status','notes','updated_at','deleted'];
-const I18N={ro:{brandSub:'Calendarul nostru, an după an',navigation:'NAVIGARE',yearView:'Anul întreg',monthView:'Lună detaliată',eventsView:'Toate evenimentele',sidebarHint:'Locuri și momente importante, în stilul calendarului pe hârtie.',openSheet:'↗ Deschide EtherCalc',eyebrow:'JURNAL DE WEEKEND',title:'Un an de amintiri și planuri.',subtitle:'Notează ce faci în fiecare weekend: evenimente mari, locuri vizitate și idei pentru mai târziu.',sync:'↻ Sincronizează',export:'↓ Export CSV',add:'＋ Eveniment',currentYear:'Anul curent',selectMonth:'Alege luna',searchLabel:'Caută',search:'Caută un eveniment sau loc…',annualTitle:'Privire de ansamblu · 12 luni',annualHint:'Apasă pe o zi pentru a adăuga un eveniment',monthHint:'Zilele de sâmbătă și duminică sunt evidențiate',monthEvents:'Evenimentele lunii',allEvents:'Evenimentele anului',eventsHint:'Sortează și editează evenimentele înregistrate',footer:'Date salvate local și sincronizate cu EtherCalc când conexiunea permite.',editEyebrow:'EVENIMENT / LOC',dateLabel:'Data',eventLabel:'Eveniment / ce am făcut',placeLabel:'Loc / destinație',typeLabel:'Tip',statusLabel:'Stadiu',notesLabel:'Notițe',delete:'Șterge',cancel:'Anulează',save:'Salvează',titlePlaceholder:'Ex. Festival, excursie, aniversare…',placePlaceholder:'Ex. Arad, Timișoara, munte…',notesPlaceholder:'Detalii, persoane, impresii…',days:['Lu','Ma','Mi','Jo','Vi','Sâ','Du'],months:['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'],types:{event:'Eveniment',trip:'Călătorie',family:'Familie / prieteni',other:'Altele'},states:{planned:'Planificat',done:'Realizat'},weekends:'Weekenduri',filled:'Weekenduri cu planuri',events:'Evenimente',visited:'Locuri diferite',empty:'Niciun eveniment înregistrat.',addHere:'+ Adaugă un eveniment',editEvent:'Editează evenimentul',addEvent:'Eveniment nou',saved:'Salvat în EtherCalc ✓',local:'Salvat local · sincronizare în așteptare',synced:'Sincronizat cu EtherCalc',syncing:'Se sincronizează…',offline:'Salvat local · EtherCalc indisponibil',unknown:'Foaia EtherCalc conține alte date. Pentru protecție nu va fi suprascrisă.',confirmDelete:'Ștergi acest eveniment?',missing:'Completează data și titlul.',noEvents:'Fără evenimente',weekend:'Weekend',weekday:'Zi lucrătoare',readFailed:'Conexiunea EtherCalc nu a putut fi verificată. Datele rămân locale.',remoteDifferent:'Foaia nu are structura aplicației. Salvarea online este blocată.',exported:'Fișierul CSV a fost descărcat.',syncFail:'Sincronizarea a eșuat; înregistrările rămân locale.',saving:'Se salvează…'},en:{brandSub:'Our calendar, year after year',navigation:'NAVIGATION',yearView:'Full year',monthView:'Month detail',eventsView:'All events',sidebarHint:'Places and meaningful moments, inspired by a paper planner.',openSheet:'↗ Open EtherCalc',eyebrow:'WEEKEND JOURNAL',title:'A year of memories and plans.',subtitle:'Track every weekend: major events, places you visited, and ideas for later.',sync:'↻ Sync',export:'↓ Export CSV',add:'＋ Event',currentYear:'Current year',selectMonth:'Choose month',searchLabel:'Search',search:'Search for events or places…',annualTitle:'Year overview · 12 months',annualHint:'Tap a day to add an event',monthHint:'Saturdays and Sundays are highlighted',monthEvents:'Events this month',allEvents:'Events this year',eventsHint:'Review and edit your events',footer:'Saved locally and synced to EtherCalc when a connection is available.',editEyebrow:'EVENT / PLACE',dateLabel:'Date',eventLabel:'Event / what I did',placeLabel:'Place / destination',typeLabel:'Type',statusLabel:'Status',notesLabel:'Notes',delete:'Delete',cancel:'Cancel',save:'Save',titlePlaceholder:'E.g. Festival, trip, birthday…',placePlaceholder:'E.g. Arad, Timișoara, mountains…',notesPlaceholder:'Details, people, memories…',days:['Mo','Tu','We','Th','Fr','Sa','Su'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],types:{event:'Event',trip:'Trip',family:'Family / friends',other:'Other'},states:{planned:'Planned',done:'Done'},weekends:'Weekends',filled:'Weekends with plans',events:'Events',visited:'Different places',empty:'No events recorded yet.',addHere:'+ Add event',editEvent:'Edit event',addEvent:'New event',saved:'Saved to EtherCalc ✓',local:'Saved locally · sync pending',synced:'Synced with EtherCalc',syncing:'Syncing…',offline:'Saved locally · EtherCalc unavailable',unknown:'EtherCalc sheet contains other data. It will not be overwritten.',confirmDelete:'Delete this event?',missing:'Please enter a date and title.',noEvents:'No events',weekend:'Weekend',weekday:'Weekday',readFailed:'Could not verify the EtherCalc connection. Data remains local.',remoteDifferent:'The sheet has a different format. Online saving is blocked.',exported:'CSV file downloaded.',syncFail:'Sync failed; records remain local.',saving:'Saving…'}};
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
-let lang=localStorage.getItem('wj-lang')==='en'?'en':'ro',theme=localStorage.getItem('wj-theme')==='dark'?'dark':'light',year=new Date().getFullYear(),month=new Date().getMonth(),view='annual',records=[],dirty=false,blocked=false,busy=false,syncedOnce=false,saveTimer=null,editingId=null,lastError='',revision=0;
+const SEED_TS='2026-01-01T00:00:00.000Z', MINY=1900, MAXY=2200;
+const MARKS=['star','beer','water','film','sweet','gym','book','pastry','run','people'];
+const CATS=['mountain','city','exotic','place'];
+const I18N={
+ro:{album:'Albumul',intro:'Fiecare căsuță e o săptămână: zilele lucrătoare mic, weekendul mare.',showDays:'Arată zilele',week:'Săptămâna',weekS:'S',wishes:'Dorințe văzute',today:'Azi',allYear:'Tot anul',search:'Caută',hint:'Ați ajuns acolo? Bifează dorința. Creionul o modifică sau o șterge.',free:'liber',of:'din',and:'și',prevYear:'Anul anterior',nextYear:'Anul următor',prevWeek:'Săptămâna anterioară',nextWeek:'Săptămâna următoare',close:'Închide',save:'Salvează',delete:'Șterge',edit:'Modifică',addWish:'Adaugă o dorință',editWish:'Modifică dorința',event:'Ce facem / ce am făcut',place:'Loc',date:'Data',type:'Tip',status:'Stadiu',notes:'Notițe',also:'Ce am mai făcut în ziua asta',wish:'Dorința',category:'Categorie',ideas:'Idei:',other:'+ alt eveniment',export:'Descarcă CSV',syncNow:'Sincronizează acum',
+daysS:['Lu','Ma','Mi','Jo','Vi','Sâ','Du'],months:['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'],monthsS:['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','noi','dec'],
+types:{event:'Eveniment',trip:'Călătorie',family:'Familie / prieteni',other:'Altele'},states:{planned:'Planificat',done:'Realizat',cancelled:'Anulat'},
+marks:{star:'Zi specială',beer:'Bere',water:'Înot',film:'Film',sweet:'Dulce',gym:'Sală',book:'Citit',pastry:'Patiserie',run:'Alergat',people:'Prieteni'},
+cats:{mountain:'Munte',city:'Orașe',exotic:'Vacanțe exotice',place:'Locuri anume'},
+deleted:'Șters.',undo:'Anulează',missing:'Scrie ce faceți și alege data.',synced:'Sincronizat',syncing:'Se sincronizează…',pending:'Salvat local',offline:'Salvat local, EtherCalc indisponibil',blocked:'Foaia EtherCalc are alt format; nu o suprascriu',exported:'Fișierul CSV a fost descărcat.'},
+en:{album:'Album',intro:'Each box is one week: weekdays small, the weekend large.',showDays:'Show days',week:'Week',weekS:'W',wishes:'Wishes seen',today:'Today',allYear:'The whole year',search:'Search',hint:'Been there? Tick the wish. The pencil edits or deletes it.',free:'free',of:'of',and:'and',prevYear:'Previous year',nextYear:'Next year',prevWeek:'Previous week',nextWeek:'Next week',close:'Close',save:'Save',delete:'Delete',edit:'Edit',addWish:'Add a wish',editWish:'Edit wish',event:'What we do / did',place:'Place',date:'Date',type:'Type',status:'Status',notes:'Notes',also:'Also on this day',wish:'Wish',category:'Category',ideas:'Ideas:',other:'+ another event',export:'Download CSV',syncNow:'Sync now',
+daysS:['Mo','Tu','We','Th','Fr','Sa','Su'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],monthsS:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
+types:{event:'Event',trip:'Trip',family:'Family / friends',other:'Other'},states:{planned:'Planned',done:'Done',cancelled:'Cancelled'},
+marks:{star:'Special day',beer:'Beer',water:'Swim',film:'Film',sweet:'Sweets',gym:'Gym',book:'Reading',pastry:'Pastry',run:'Running',people:'Friends'},
+cats:{mountain:'Mountains',city:'Cities',exotic:'Exotic holidays',place:'Specific places'},
+deleted:'Deleted.',undo:'Undo',missing:'Write what you are doing and pick a date.',synced:'Synced',syncing:'Syncing…',pending:'Saved locally',offline:'Saved locally, EtherCalc unavailable',blocked:'The EtherCalc sheet has another format; not overwriting it',exported:'CSV file downloaded.'}};
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){console.warn('storage',e)}}};
+let showDays=store.get('wj-days')!=='0';
+let lang=store.get('wj-lang')==='en'?'en':'ro';
+let records=[], byDate=new Map(), marks=new Map(), dirty=false, blocked=false, busy=false, revision=0, saveTimer=null, retryTimer=null;
+let year, sel='', editing=null, wishId=null, statusKey=['syncing','warn'];
 const t=k=>I18N[lang][k]??k;
-const uid=()=>globalThis.crypto?.randomUUID?.() || 'event-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const uid=()=>globalThis.crypto?.randomUUID?.()||'r-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const isoDay=(y,m,d)=>[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
-const dateParts=s=>String(s||'').split('-').map(Number);
-const weekdays=()=>t('days');
-const liveRecords=()=>records.filter(r=>!r.deleted&&r.record_type==='event');
-const matching=r=>!$('#searchInput').value.trim()||[r.title,r.place,r.notes].join(' ').toLocaleLowerCase().includes($('#searchInput').value.toLocaleLowerCase().trim());
-const dayEvents=date=>liveRecords().filter(r=>r.date===date&&matching(r));
-const formatDate=date=>new Date(date+'T12:00:00').toLocaleDateString(lang==='ro'?'ro-RO':'en-GB',{day:'numeric',month:'long',year:'numeric'});
-function status(msg,kind=''){const el=$('#syncStatus');el.textContent='● '+msg;el.className='status '+kind;}
-let toastTimer;function notify(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3500)}
-function parseCSV(src){src=String(src||'').replace(/^\uFEFF/,'');let rows=[],row=[],cell='',quote=false;for(let i=0;i<src.length;i++){let c=src[i];if(quote){if(c==='"'&&src[i+1]==='"'){cell+='"';i++;}else if(c==='"')quote=false;else cell+=c;}else if(c==='"')quote=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}else cell+=c;}if(cell!==''||row.length){row.push(cell.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()));}
-function makeCSV(rows){return rows.map(row=>row.map(v=>{let s=String(v??'');return /[,"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(',')).join('\r\n')+'\r\n';}
-function decodeCSV(s){const rows=parseCSV(s);if(!rows.length)return {safe:true,data:[]};const head=rows[0].map(v=>v.trim().toLowerCase());if(!HEADER.every(h=>head.includes(h)))return {safe:false,data:[]};return {safe:true,data:rows.slice(1).map(row=>Object.fromEntries(HEADER.map(k=>[k,row[head.indexOf(k)]||'']))).filter(r=>r.id&&r.record_type==='event').map(r=>({...r,deleted:r.deleted==='true'||r.deleted==='1'}))};}
-function merge(remote,local){const map=new Map();for(const r of [...remote,...local]){const old=map.get(r.id);if(!old||String(r.updated_at)>=String(old.updated_at))map.set(r.id,r)}return [...map.values()];}
-function persist(){try{localStorage.setItem('wj-events-v1',JSON.stringify(records));localStorage.setItem('wj-dirty-v1',dirty?'1':'0')}catch(e){console.warn('Local storage',e)}}
-function restore(){try{const r=JSON.parse(localStorage.getItem('wj-events-v1')||'[]');records=Array.isArray(r)?r:[];dirty=localStorage.getItem('wj-dirty-v1')==='1'}catch{records=[];dirty=false}}
-function serialize(arr){return makeCSV([HEADER,...arr.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(r=>HEADER.map(k=>r[k]??''))]);}
-async function request(url,options={}){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);try{const res=await fetch(url,{...options,signal:ctrl.signal,cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);return res.text()}finally{clearTimeout(timer)}}
-async function remoteRead(){let error;for(const url of [`${BASE}/_/${ROOM}/csv?ts=${Date.now()}`,`${BASE}/${ROOM}.csv?ts=${Date.now()}`]){try{return decodeCSV(await request(url))}catch(e){error=e}}throw error;}
-async function sync(manual=false){if(busy)return;busy=true;status(t('syncing'));try{const remote=await remoteRead();if(!remote.safe){blocked=true;lastError=t('remoteDifferent');status(t('unknown'),'bad');if(manual)notify(lastError);return;}blocked=false;records=merge(remote.data,records);persist();render();if(dirty){const saveRevision=revision;const snapshot=records.map(r=>({...r}));await request(`${BASE}/_/${ROOM}`,{method:'PUT',headers:{'Content-Type':'text/csv;charset=UTF-8'},body:serialize(snapshot)});const verify=await remoteRead();if(!verify.safe)throw Error(t('remoteDifferent'));const missing=snapshot.filter(r=>!verify.data.some(x=>x.id===r.id&&x.updated_at===r.updated_at));if(missing.length)throw Error('Unconfirmed records: '+missing.length);records=merge(verify.data,records);dirty=revision!==saveRevision;persist();}syncedOnce=true;lastError='';status(t('synced'),'ok');if(manual)notify(t('synced'));render();}catch(e){lastError=e.message;status(dirty?t('offline'):t('readFailed'),'bad');if(manual)notify(t('syncFail')+' '+e.message);console.warn('EtherCalc sync',e);}finally{busy=false;if(dirty&&!blocked&&!lastError)scheduleSync();}}
-function scheduleSync(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>sync(),900)}
-function mutate(r){const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;else records.push(r);dirty=true;revision++;persist();render();status(t('local'),'warn');if(!blocked)scheduleSync();else notify(t('unknown'));}
-function applyTranslation(){document.documentElement.lang=lang;$$('[data-i]').forEach(el=>{let val=t(el.dataset.i);if(typeof val==='string')el.textContent=val});$$('[data-ph]').forEach(el=>el.placeholder=t(el.dataset.ph));$('#langBtn').textContent=lang==='ro'?'EN':'RO';$('#monthSelect').innerHTML=t('months').map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('#monthSelect').value=month;$('#eventType').innerHTML=Object.entries(t('types')).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');$('#eventState').innerHTML=Object.entries(t('states')).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');render();}
-function applyTheme(){document.documentElement.dataset.theme=theme;$('#themeBtn').textContent=theme==='dark'?'☀':'☾';document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#101425':'#f3f4fb';}
-function setView(v){view=v;$$('.view').forEach(el=>el.hidden=el.id!==v+'View');$$('[data-view]').forEach(el=>el.classList.toggle('on',el.dataset.view===v));$('#monthSelect').hidden=v==='events';render();}
-function setYear(y){if(y<1900||y>2200)return;year=y;render();}
-function setMonth(m){if(m<0){month=11;year--}else if(m>11){month=0;year++}else month=m;$('#monthSelect').value=month;render();}
-function weekendGroup(date){const d=new Date(date+'T12:00:00'),day=d.getDay(),offset=day===0?-1:day===6?0:-(day+1);d.setDate(d.getDate()+offset);return isoDay(d.getFullYear(),d.getMonth(),d.getDate());}
-function stats(){const yr=liveRecords().filter(r=>+r.date.slice(0,4)===year),weekendKeys=new Set(yr.filter(r=>[0,6].includes(new Date(r.date+'T12:00:00').getDay())).map(r=>weekendGroup(r.date))),places=new Set(yr.map(r=>r.place.trim().toLocaleLowerCase()).filter(Boolean));const totalWeekendSaturdays=Array.from({length:366},(_,i)=>{const d=new Date(year,0,i+1);return d.getFullYear()===year&&d.getDay()===6}).filter(Boolean).length;return [[t('weekends'),totalWeekendSaturdays,'▦'],[t('filled'),weekendKeys.size,'✳'],[t('events'),yr.length,'◉'],[t('visited'),places.size,'⌖']];}
-function dayMarkup(y,m,d,compact){const date=isoDay(y,m,d),dow=new Date(y,m,d).getDay(),isWeekend=dow===0||dow===6,items=dayEvents(date),today=date===isoDay(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());return `<button type="button" class="day ${isWeekend?'weekend':''} ${items.length?'hasEvent':''} ${today?'isToday':''}" data-date="${date}" aria-label="${esc(formatDate(date))}, ${items.length} ${esc(t('events'))}" title="${esc(items.map(e=>[e.title,e.place].filter(Boolean).join(' · ')).join(' | ')||t('addHere'))}"><span class="dayNo">${d}</span>${items.length?`<span class="dayContent">${items.slice(0,compact?1:3).map(e=>`<span class="miniEvent ${e.status==='done'?'complete':''}">${esc(e.title)}</span>`).join('')}${items.length>(compact?1:3)?`<span class="moreCount">+${items.length-(compact?1:3)}</span>`:''}</span>`:''}${!items.length&&!compact?'<span class="dayPlus">＋</span>':''}</button>`;}
-function monthMarkup(y,m,compact){const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),cells=[];for(let i=0;i<first;i++)cells.push('<span class="blankDay"></span>');for(let d=1;d<=days;d++)cells.push(dayMarkup(y,m,d,compact));while(cells.length%7)cells.push('<span class="blankDay"></span>');const count=liveRecords().filter(r=>r.date.startsWith(isoDay(y,m,1).slice(0,7))&&matching(r)).length;return `<article class="monthCard ${compact?'compact':''}"><div class="monthHead"><button class="monthTitle" data-month="${m}" type="button">${esc(t('months')[m])}</button><span class="monthCount">${count?count+' '+esc(t('events')):'—'}</span></div><div class="calendarGrid">${weekdays().map((s,i)=>`<span class="weekdayName ${i>4?'weekendName':''}">${esc(s)}</span>`).join('')}${cells.join('')}</div></article>`;}
-function eventCard(e){const dt=formatDate(e.date),type=t('types')[e.type]||t('types').other,st=t('states')[e.status]||t('states').planned;return `<button class="eventCard" type="button" data-edit="${esc(e.id)}"><span class="eventDate">${esc(dt)}</span><span class="eventMain"><strong>${esc(e.title)}</strong><small>${e.place?'⌖ '+esc(e.place)+' · ':''}${esc(type)}${e.notes?' · '+esc(e.notes.slice(0,95)):''}</small></span><span class="eventState ${e.status==='done'?'done':''}">${esc(st)}</span><span class="eventArrow">↗</span></button>`;}
-function render(){if(!$('#yearGrid'))return;$('#yearLabel').textContent=year;$('#monthSelect').value=month;$('#stats').innerHTML=stats().map(([label,val,icon])=>`<div class="stat"><span class="statIcon">${icon}</span><div><strong>${val}</strong><small>${esc(label)}</small></div></div>`).join('');$('#yearGrid').innerHTML=Array.from({length:12},(_,i)=>monthMarkup(year,i,true)).join('');$('#detailTitle').textContent=t('months')[month]+' '+year;$('#monthDetail').innerHTML=monthMarkup(year,month,false);const yr=liveRecords().filter(r=>r.date.startsWith(String(year))&&matching(r)).sort((a,b)=>a.date.localeCompare(b.date));const mn=yr.filter(r=>+r.date.slice(5,7)===month+1);$('#monthEventList').innerHTML=mn.length?mn.map(eventCard).join(''):`<p class="empty">${esc(t('empty'))}</p>`;$('#allEventList').innerHTML=yr.length?yr.map(eventCard).join(''):`<p class="empty">${esc(t('empty'))}</p>`;}
-function openEditor(date,id){const e=id?records.find(x=>x.id===id&&!x.deleted):null;editingId=e?.id||null;$('#dialogTitle').textContent=t(e?'editEvent':'addEvent');$('#eventDate').value=e?.date||date||isoDay(year,month,1);$('#eventTitle').value=e?.title||'';$('#eventPlace').value=e?.place||'';$('#eventType').value=e?.type||'event';$('#eventState').value=e?.status||'planned';$('#eventNotes').value=e?.notes||'';$('#deleteBtn').hidden=!e;$('#eventDialog').showModal();$('#eventTitle').focus();}
-function downloadCSV(){const blob=new Blob(['\uFEFF'+serialize(records)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='weekend-journal-'+year+'-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);notify(t('exported'));}
-function wire(){document.addEventListener('click',ev=>{const nav=ev.target.closest('[data-view]');if(nav){setView(nav.dataset.view);return}const d=ev.target.closest('[data-date]');if(d){openEditor(d.dataset.date);return}const m=ev.target.closest('[data-month]');if(m){month=+m.dataset.month;setView('month');return}const e=ev.target.closest('[data-edit]');if(e){openEditor(null,e.dataset.edit);return}if(ev.target.closest('[data-close]'))$('#eventDialog').close()});$('#themeBtn').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setItem('wj-theme',theme);applyTheme()};$('#langBtn').onclick=()=>{lang=lang==='ro'?'en':'ro';localStorage.setItem('wj-lang',lang);applyTranslation()};$('#prevYear').onclick=()=>setYear(year-1);$('#nextYear').onclick=()=>setYear(year+1);$('#todayBtn').onclick=()=>{year=new Date().getFullYear();month=new Date().getMonth();render()};$('#prevMonth').onclick=()=>setMonth(month-1);$('#nextMonth').onclick=()=>setMonth(month+1);$('#monthSelect').onchange=e=>{month=Number(e.target.value);setView('month')};$('#searchInput').oninput=render;$('#syncBtn').onclick=()=>sync(true);$('#exportBtn').onclick=downloadCSV;$('#addBtn').onclick=()=>openEditor(isoDay(year,month,1));$('#eventForm').onsubmit=e=>{e.preventDefault();const date=$('#eventDate').value,title=$('#eventTitle').value.trim();if(!date||!title)return notify(t('missing'));const old=editingId?records.find(x=>x.id===editingId):null;const row={record_type:'event',id:old?.id||uid(),date,title,place:$('#eventPlace').value.trim(),type:$('#eventType').value,status:$('#eventState').value,notes:$('#eventNotes').value.trim(),updated_at:new Date().toISOString(),deleted:false};mutate(row);$('#eventDialog').close();year=+date.slice(0,4);month=+date.slice(5,7)-1;render()};$('#deleteBtn').onclick=()=>{if(!editingId||!confirm(t('confirmDelete')))return;const r=records.find(x=>x.id===editingId);if(r)mutate({...r,deleted:true,updated_at:new Date().toISOString()});$('#eventDialog').close()};window.addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden&&!busy)sync()},60000);}
-restore();applyTheme();wire();applyTranslation();status(dirty?t('local'):t('syncing'),'warn');sync();
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const words=s=>fold(s).split(/[^a-z0-9]+/).filter(Boolean);
+const now=()=>new Date().toISOString();
+
+/* ---------- Date: totul se calculează pe numărul zilei, fără probleme de fus orar ---------- */
+const DAY=864e5, p2=n=>String(n).padStart(2,'0');
+const toDay=iso=>{const[y,m,d]=iso.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/DAY)};
+const toISO=day=>new Date(day*DAY).toISOString().slice(0,10);
+const weekOf=day=>Math.floor((day+3)/7), monday=w=>w*7-3;
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dow=iso=>((toDay(iso)+3)%7+7)%7;
+const validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+
+/* ---------- Date salvate ---------- */
+function normalize(r){
+  let d=String(r.date||'').trim(), m;
+  if(/^\d{4,6}(\.\d+)?$/.test(d)&&+d>3000)d=toISO(Math.floor(+d)-25569);            // EtherCalc poate întoarce numărul de serie al datei
+  else if((m=d.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)))d=`${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+  else if((m=d.match(/^(\d{1,2})[- ]([a-z]{3})[a-z]*[- ](\d{4})$/i))){const i='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3;d=Number.isInteger(i)&&i>=0?`${m[3]}-${p2(i+1)}-${p2(m[1])}`:''}   // sau 21-Nov-2026
+  return {...r,date:validDate(d)?d:'',title:String(r.title??''),place:String(r.place??''),notes:String(r.notes??''),deleted:r.deleted===true||/^(true|1)$/i.test(String(r.deleted))};
+}
+const stamp=r=>Date.parse(r.updated_at)||0;
+const known=r=>r&&r.id&&['event','wish','day'].includes(r.record_type)&&(r.record_type==='wish'||r.deleted||validDate(r.date));
+function merge(a,b){const map=new Map();for(const r of[...a,...b]){const old=map.get(r.id);if(!old||stamp(r)>=stamp(old))map.set(r.id,r)}return[...map.values()]}
+function seeds(){
+  const mk=(record_type,id,o)=>({record_type,id,date:'',title:'',place:'',type:'',status:'',notes:'',updated_at:SEED_TS,deleted:false,...o}), n={};
+  return[
+    ...PAPER_EVENTS.map(([date,title,place,type,status='done',notes=''])=>{n[date]=(n[date]||0)+1;return mk('event',`foaie-${date}-${n[date]}`,{date,title,place,type,status,notes})}),
+    ...Object.entries(PAPER_MARKS).map(([date,title])=>mk('day','day-'+date,{date,title})),
+    ...PAPER_WISHES.map(([type,title,place,notes],i)=>mk('wish','foaie-dorinta-'+(i+1),{type,title,place,notes,status:'planned'}))];
+}
+/* Un rând de pe foaie dispare dacă evenimentul era deja trecut de mână în aplicație */
+function dropDuplicates(){
+  for(const s of records){
+    if(s.record_type!=='event'||s.deleted||s.updated_at!==SEED_TS||!s.id.startsWith('foaie-'))continue;
+    const w=words(s.title+' '+s.place);
+    if(records.some(r=>r!==s&&r.record_type==='event'&&!r.deleted&&r.date===s.date&&!r.id.startsWith('foaie-')&&w.every(x=>words(r.title+' '+r.place).includes(x)))){s.deleted=true;s.updated_at=now();dirty=true}
+  }
+}
+function index(){
+  byDate=new Map();marks=new Map();
+  for(const r of records){if(r.deleted)continue;
+    if(r.record_type==='event'){if(!byDate.has(r.date))byDate.set(r.date,[]);byDate.get(r.date).push(r)}
+    else if(r.record_type==='day')marks.set(r.date,new Set(r.title.split(' ').filter(Boolean)));}
+}
+function persist(){store.set('wj-events-v1',JSON.stringify(records));store.set('wj-dirty-v1',dirty?'1':'0')}
+function restore(){
+  try{const r=JSON.parse(store.get('wj-events-v1')||'[]');records=(Array.isArray(r)?r:[]).map(normalize).filter(known)}catch{records=[]}
+  dirty=store.get('wj-dirty-v1')==='1';
+  const before=records.length;records=merge(seeds(),records);if(records.length!==before)dirty=true;
+  dropDuplicates();index();persist();
+}
+function mutate(list,undoable){
+  list=[].concat(list);const prev=list.map(r=>records.find(x=>x.id===r.id)).filter(Boolean);
+  const map=new Map(records.map(r=>[r.id,r]));for(const r of list)map.set(r.id,r);records=[...map.values()];
+  dirty=true;revision++;index();persist();
+  render();setStatus('pending','warn');if(!blocked)scheduleSync();
+  if(undoable)toast(t('deleted'),()=>mutate(prev.map(r=>({...r,updated_at:now()}))));
+}
+const events=date=>byDate.get(date)||[];
+const live=type=>records.filter(r=>r.record_type===type&&!r.deleted);
+
+/* ---------- CSV + EtherCalc ---------- */
+function parseCSV(src){src=String(src||'').replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',q=false;for(let i=0;i<src.length;i++){const c=src[i];if(q){if(c==='"'&&src[i+1]==='"'){cell+='"';i++}else if(c==='"')q=false;else cell+=c}else if(c==='"')q=true;else if(c===','){row.push(cell);cell=''}else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell=''}else cell+=c}if(cell!==''||row.length){row.push(cell.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+const makeCSV=rows=>rows.map(r=>r.map(v=>{const s=String(v??'');return/[,"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\r\n')+'\r\n';
+const serialize=arr=>makeCSV([HEADER,...arr.slice().sort((a,b)=>a.record_type.localeCompare(b.record_type)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).map(r=>HEADER.map(k=>r[k]??''))]);
+function decodeCSV(s){const rows=parseCSV(s);if(!rows.length)return{safe:true,data:[]};const head=rows[0].map(v=>v.trim().toLowerCase());if(!HEADER.every(h=>head.includes(h)))return{safe:false,data:[]};return{safe:true,data:rows.slice(1).map(row=>normalize(Object.fromEntries(HEADER.map(k=>[k,row[head.indexOf(k)]||''])))).filter(known)}}
+async function request(url,options={}){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);try{const res=await fetch(url,{...options,signal:ctrl.signal,cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);return await res.text()}finally{clearTimeout(timer)}}
+async function remoteRead(){let error;for(const url of[`${BASE}/_/${ROOM}/csv?ts=${Date.now()}`,`${BASE}/${ROOM}.csv?ts=${Date.now()}`]){try{return decodeCSV(await request(url))}catch(e){error=e}}throw error}
+const same=(a,b)=>a.length===b.length&&JSON.stringify(a)===JSON.stringify(b);
+function absorb(remote){const before=records;records=merge(remote,records).map(r=>({...r}));dropDuplicates();if(!same(before,records)){index();persist();render()}}
+async function sync(manual=false){
+  if(busy)return;busy=true;clearTimeout(retryTimer);if(manual||dirty)setStatus('syncing','warn');
+  try{
+    const remote=await remoteRead();
+    if(!remote.safe){blocked=true;setStatus('blocked','bad');return}
+    blocked=false;absorb(remote.data);
+    const rm=new Map(remote.data.map(r=>[r.id,r]));
+    if(records.some(r=>!rm.has(r.id)||stamp(rm.get(r.id))<stamp(r))){
+      dirty=true;const rev=revision,snap=records.map(r=>({...r}));
+      await request(`${BASE}/_/${ROOM}`,{method:'PUT',headers:{'Content-Type':'text/csv;charset=UTF-8'},body:serialize(snap)});
+      const check=await remoteRead(),cm=new Map(check.data.map(r=>[r.id,r]));
+      const missing=snap.filter(r=>!cm.has(r.id)||stamp(cm.get(r.id))<stamp(r));
+      if(!check.safe||missing.length)throw Error('unconfirmed: '+missing.length);
+      absorb(check.data);dirty=revision!==rev;
+    }else dirty=false;
+    persist();setStatus(dirty?'pending':'synced',dirty?'warn':'ok');if(manual)toast(t('synced'));if(dirty)scheduleSync();
+  }catch(e){console.warn('EtherCalc sync',e);setStatus('offline','bad');if(manual)toast(t('offline'))}
+  finally{busy=false}
+}
+function scheduleSync(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>busy?scheduleSync():sync(),1200)}
+function setStatus(k,kind){statusKey=[k,kind];$('#syncStatus').textContent=t(k);$('#syncBtn').className=kind;$('#syncBtn').title=t('syncNow')}
+
+const ICON={
+beer:'<path d="M5 9h10v11H5zM15 11h3v6h-3M8.500 12v5M11.500 12v5M5 9c-1-3 2-5 4-4 2-2 6-1 6 4"/>',
+water:'<path d="M2 17c3 0 3-2 6-2s3 2 6 2 3-2 7-2M2 21c3 0 3-2 6-2s3 2 6 2 3-2 7-2M4 13C5 6 12 3 18 7c-4 0-6 2-5 6"/>',
+film:'<rect x="3" y="10" width="12" height="9"/><path d="M15 13l6-3v9l-6-3"/><circle cx="6" cy="6.500" r="2.800"/><circle cx="12" cy="6.500" r="2.800"/>',
+sweet:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3"/>',
+gym:'<path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/>',
+book:'<path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13"/>',
+pastry:'<path d="M4 18C1 11 6 4 13 4c5 0 8 3 8 6-5-2-9 0-10 5 0 4-5 5-7 3zM7 7l5 5M14 4v5M3 13l7 2"/>',
+run:'<circle cx="15" cy="4" r="2"/><path d="M13 8l-4 6 4 2v5M9 14l-2 4H3M13 8H8l-2 3M13 8l2 4h4"/>',
+people:'<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="8" r="3"/><path d="M2 20c0-5 3-7 6-7s6 2 6 7M15 13.500c4-1 7 2 7 6.500"/>',
+star:'<path d="M12 3l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300-5.600-3.200-5.600 3.200 1.300-6.300L3 9.600l6.300-.700z"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ---------- Tabelul anului: fiecare lună o coloană, fiecare weekend o căsuță cu toată săptămâna lui ---------- */
+const week=sat=>Array.from({length:7},(_,i)=>toISO(sat-5+i));           // luni … duminică
+const satOf=iso=>toDay(iso)-dow(iso)+5;
+function summary(sat){
+  const ev=week(sat).flatMap(events).filter(e=>e.status!=='cancelled').sort((a,b)=>(a.type==='other')-(b.type==='other')),seen=new Set(),out=[];
+  const add=x=>{x=x.trim();const k=fold(x);if(x&&!seen.has(k)){seen.add(k);out.push(x)}};
+  for(const e of ev){e.title.split(/,|\s\/\s/).forEach(add);if(e.place&&!words(e.place).every(w=>words(e.title).includes(w)))add(e.place)}
+  return out.join(', ');
+}
+const isoWeek=sat=>{const thu=new Date((sat-2)*DAY);return 1+Math.floor((+thu-Date.UTC(thu.getUTCFullYear(),0,1))/DAY/7)};
+const spanShort=sat=>{const a=toISO(sat-5),b=toISO(sat+1),one=a.slice(5,7)===b.slice(5,7),f=x=>+x.slice(8)+(one?'':'.'+x.slice(5,7));return f(a)+'–'+f(b)};
+const spanLong=sat=>{const a=toISO(sat-5),b=toISO(sat+1),m=x=>t('months')[+x.slice(5,7)-1].toLowerCase();return `${+a.slice(8)}${a.slice(5,7)===b.slice(5,7)?'–':` ${m(a)} – `}${+b.slice(8)} ${m(b)} ${b.slice(0,4)}`};
+/* Zi cu zi: cifrele săptămânii sus, apoi ce s-a făcut; luni–vineri mic, sâmbătă și duminică mare */
+function dayParts(iso){const out=[],seen=new Set(),add=x=>{x=x.trim();const k=fold(x);if(x&&!seen.has(k)){seen.add(k);out.push(x)}};
+  for(const e of events(iso)){if(e.status==='cancelled')continue;e.title.split(/,|\s\/\s/).forEach(add);if(e.place&&!words(e.place).every(w=>words(e.title).includes(w)))add(e.place)}return out}
+function daysHTML(sat,days){
+  const td=todayISO(),parts=days.map(dayParts),strip=days.map((d,i)=>`<i class="${i>4?'we ':''}${parts[i].length?'on ':''}${marks.get(d)?.has('star')?'star ':''}${d===td?'td':''}"><s>${+d.slice(8)}</s><u>${t('daysS')[i][0]}</u></i>`).join('');
+  const groups=[];parts.forEach((p,i)=>{if(!p.length)return;const g=groups.at(-1);
+    if(g&&g.to===i-1&&i!==5&&(i<5?fold(g.p[0])===fold(p[0]):fold(g.p.join())===fold(p.join()))){g.to=i;p.forEach(x=>{if(!g.p.some(y=>fold(y)===fold(x)))g.p.push(x)})}else groups.push({from:i,to:i,p:[...p]})});
+  const D=t('daysS'),line=(c,from,to,text)=>`<span class="${c}"><b>${D[from]}${to>from?'–'+D[to]:''}</b> ${esc(text)}</span>`;
+  let h=groups.map(g=>line(g.from>4?'big':'small',g.from,g.to,g.p.join(', '))).join('');
+  if(!parts[5].length&&!parts[6].length)h+=line('big none',5,6,t('free'));
+  return `<em><b>${t('weekS')}${isoWeek(sat)}</b> <u class="span">${spanShort(sat)}</u></em><div class="strip">${strip}</div>${h}`;
+}
+function renderYear(){
+  const td=todayISO(),next=satOf(td),q=fold($('#search').value.trim());
+  $('#yearTitle').textContent=`${t('album')} ${year}`;
+  $('#year').innerHTML=Array.from({length:12},(_,m)=>{
+    const pre=`${year}-${p2(m+1)}`;let s=satOf(pre+'-01'),h='';if(!toISO(s).startsWith(pre))s+=7;
+    for(;toISO(s).startsWith(pre);s+=7){
+      const text=summary(s),days=week(s),star=days.some(d=>marks.get(d)?.has('star')),all=days.flatMap(events),match=!q||all.some(e=>fold([e.title,e.place,e.notes].join(' ')).includes(q));
+      const inner=showDays?daysHTML(s,days):`<em><b>${t('weekS')}${isoWeek(s)}</b> <u>${spanShort(s)}</u></em><span>${star?'<i class="st">★</i> ':''}${esc(text||t('free'))}</span>`;
+      h+=`<button class="w${text?'':' free'}${s===next?' next':''}${match?'':' dim'}" data-sat="${s}" title="${esc(text)}">${inner}</button>`;
+    }
+    return `<div class="m${td.startsWith(pre)?' now':''}"><h3>${t('monthsS')[m]}</h3>${h}</div>`}).join('');
+}
+
+/* ---------- Dorințele: tabel pe categorii ---------- */
+function renderWishes(){
+  const all=live('wish').sort((x,y)=>x.title.localeCompare(y.title,lang)),seen=a=>a.filter(r=>r.status==='done').length;
+  $('#wishTitle').textContent=`${t('wishes')}, ${seen(all)} ${t('of')} ${all.length}`;
+  $('#wishes').innerHTML=CATS.map(c=>{const a=all.filter(r=>r.type===c);
+    return `<div><h3>${esc(t('cats')[c])}, ${seen(a)} ${t('of')} ${a.length}</h3>${a.map(r=>`<div class="wish${r.status==='done'?' done':''}"><button class="tick" data-wish="${esc(r.id)}" aria-pressed="${r.status==='done'}" title="${esc([r.title,r.place,r.notes].filter(Boolean).join('\n'))}"><i></i><span>${esc(r.title)}</span></button><button class="edit" data-edit="${esc(r.id)}" aria-label="${esc(t('edit')+': '+r.title)}" title="${esc(t('edit'))}">✎</button></div>`).join('')}<button class="plus" data-add="${c}">+ ${esc(t('addWish'))}</button></div>`}).join('');
+}
+function render(){
+  const a=document.activeElement,k=a&&['data-sat','data-wish','data-edit','data-add'].find(x=>a.hasAttribute?.(x)),v=k&&a.getAttribute(k);
+  renderYear();renderWishes();if($('#weekDialog').open)paintWeek();
+  if(k)$(`[${k}="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
+}
+
+/* ---------- Fereastra weekendului ---------- */
+const options=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+const blank=(date,title='')=>({record_type:'event',id:uid(),date,title,place:'',type:'event',status:date>todayISO()?'planned':'done',notes:'',updated_at:now(),deleted:false});
+function paintWeek(){
+  $('#weekTitle').textContent=`${t('week')} ${isoWeek(satOf(sel))}, ${spanLong(satOf(sel))}`;
+  $('#days').innerHTML=week(satOf(sel)).map((d,i)=>`<button type="button" data-day="${d}" class="${events(d).length?'has':''}" aria-pressed="${d===sel}">${t('daysS')[i]}<b>${+d.slice(8)}</b></button>`).join('');
+  const ev=events(sel);$('#chips').hidden=!ev.length;
+  $('#chips').innerHTML=ev.map(e=>`<button type="button" data-ev="${esc(e.id)}" class="${esc(e.status)}" aria-pressed="${e.id===editing}">${esc(e.title)}</button>`).join('')+`<button type="button" data-ev="" aria-pressed="${!editing}">${esc(t('other'))}</button>`;
+  const m=marks.get(sel);$('#marks').innerHTML=MARKS.map(k=>`<button type="button" data-mark="${k}" aria-pressed="${!!m?.has(k)}">${svg(k)}${esc(t('marks')[k])}</button>`).join('');
+}
+function openDay(date,id){
+  sel=date;const ev=events(date),e=id===''?null:ev.find(x=>x.id===id)||ev.find(x=>x.status!=='cancelled')||ev[0]||null,r=e||blank(date);editing=e?.id||null;
+  $('#fTitle').value=r.title;$('#fPlace').value=r.place;$('#fDate').value=r.date;$('#fNotes').value=r.notes;$('#fType').innerHTML=options(t('types'),r.type);$('#fState').innerHTML=options(t('states'),r.status);$('#delEvent').hidden=!e;
+  $('#places').innerHTML=[...new Set(live('event').map(x=>x.place).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('');
+  paintWeek();const d=$('#weekDialog');if(!d.open){d.showModal();if(matchMedia('(hover:hover)').matches)$('#fTitle').focus()}
+}
+/* Salvează singur ce ai scris când schimbi ziua, săptămâna sau închizi */
+function commit(strict){
+  const title=$('#fTitle').value.trim(),date=$('#fDate').value,old=records.find(r=>r.id===editing&&!r.deleted);
+  const v={title,date,place:$('#fPlace').value.trim(),type:$('#fType').value,status:$('#fState').value,notes:$('#fNotes').value.trim()};
+  if(!title||!validDate(date)){if(strict&&(old||v.place||v.notes)){toast(t('missing'));return false}return true}
+  if(old&&Object.keys(v).every(k=>old[k]===v[k]))return true;
+  const r={...(old||blank(date)),...v,updated_at:now()};editing=r.id;mutate(r);return true;
+}
+function toggleMark(k){const s=new Set(marks.get(sel)||[]);s.has(k)?s.delete(k):s.add(k);mutate({record_type:'day',id:'day-'+sel,date:sel,title:[...s].join(' '),place:'',type:'',status:'',notes:'',updated_at:now(),deleted:false});$(`[data-mark="${k}"]`).focus()}
+const remove=r=>{if(r)mutate({...r,deleted:true,updated_at:now()},true)};
+
+/* ---------- Fereastra dorinței ---------- */
+function paintIdeas(){const have=new Set(live('wish').map(r=>fold(r.title))),k=$('#wType').value,a=wishId?[]:WISH_IDEAS[k].map((x,i)=>[x,i]).filter(([x])=>!have.has(fold(x[0])));$('#ideas').hidden=!a.length;$('#ideas').innerHTML=`<p>${t('ideas')}</p>`+a.map(([x,i])=>`<button type="button" data-idea="${i}">${esc(x[0])}</button>`).join('')}
+function openWish(id,type){const r=records.find(x=>x.id===id)||{title:'',place:'',notes:'',type};wishId=id||null;$('#wishDialogTitle').textContent=t(id?'editWish':'addWish');$('#wTitle').value=r.title;$('#wPlace').value=r.place;$('#wNotes').value=r.notes;$('#wType').innerHTML=options(t('cats'),r.type);$('#delWish').hidden=!id;paintIdeas();$('#wishDialog').showModal();if(matchMedia('(hover:hover)').matches)$('#wTitle').focus()}
+function saveWish(e){e.preventDefault();const title=$('#wTitle').value.trim();if(!title)return;const old=records.find(r=>r.id===wishId);
+  $('#wishDialog').close();mutate({record_type:'wish',id:old?.id||uid(),date:old?.date||'',title,place:$('#wPlace').value.trim(),type:$('#wType').value,status:old?.status||'planned',notes:$('#wNotes').value.trim(),updated_at:now(),deleted:false})}
+
+/* ---------- Cadru ---------- */
+let toastTimer;function toast(msg,undo){const el=$('#toast');el.textContent=msg;if(undo){const b=document.createElement('button');b.type='button';b.textContent=t('undo');b.onclick=()=>{undo();el.className=''};el.append(b)}
+  ($('dialog[open]')||document.body).append(el);el.className='show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',undo?7000:3500)}
+function setYear(y){if(y<MINY||y>MAXY)return;year=y;renderYear()}
+function goToday(){$('#search').value='';setYear(+toISO(satOf(todayISO())).slice(0,4));const c=$(`[data-sat="${satOf(todayISO())}"]`);if(!c)return;const m=c.closest('.m'),b=m.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)m.scrollIntoView({block:'center'});c.focus({preventScroll:true})}
+function applyLang(){$('#daysBtn').setAttribute('aria-pressed',showDays);document.documentElement.lang=lang;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#search').placeholder=t('search');$('#search').setAttribute('aria-label',t('search'));$('#langBtn').textContent=lang==='ro'?'English':'Română';
+  for(const k of['prevYear','nextYear','prevWeek','nextWeek'])$('#'+k).setAttribute('aria-label',t(k));$$('[data-close]').forEach(b=>b.setAttribute('aria-label',t('close')));setStatus(...statusKey)}
+function downloadCSV(){const url=URL.createObjectURL(new Blob(['\uFEFF'+serialize(records)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`weekend-journal-${todayISO()}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast(t('exported'))}
+function wire(){
+  $('#prevYear').onclick=()=>setYear(year-1);$('#nextYear').onclick=()=>setYear(year+1);$('#todayBtn').onclick=goToday;$('#search').oninput=renderYear;
+  $('#year').onclick=e=>{const w=e.target.closest('[data-sat]');if(!w)return;const s=+w.dataset.sat,d=week(s);openDay([d[5],d[6],...d.slice(0,5)].find(x=>events(x).some(v=>v.status!=='cancelled'))||d[5])};
+  $('#wishes').onclick=e=>{const w=e.target.closest('[data-wish]'),ed=e.target.closest('[data-edit]'),ad=e.target.closest('[data-add]');
+    if(ed)openWish(ed.dataset.edit);else if(ad)openWish(null,ad.dataset.add);else if(w){const r=records.find(x=>x.id===w.dataset.wish),done=r.status!=='done';mutate({...r,status:done?'done':'planned',updated_at:now()})}};
+  const wd=$('#weekDialog');
+  $('#weekForm').onsubmit=e=>{e.preventDefault();const d=$('#fDate').value;if(!$('#fTitle').value.trim()&&!editing&&!$('#fPlace').value.trim()&&!$('#fNotes').value.trim())return wd.close();if(!commit(true))return;wd.close();const y=+toISO(satOf(d)).slice(0,4);if(y!==year)setYear(y)};
+  wd.onclick=e=>{const c=s=>e.target.closest(s);if(e.target===wd||c('[data-close]')){if(commit(true))wd.close();return}
+    const day=c('[data-day]'),ev=c('[data-ev]'),mk=c('[data-mark]');
+    if(mk)toggleMark(mk.dataset.mark);else if(day){if(commit(true))openDay(day.dataset.day)}else if(ev){if(commit(true))openDay(sel,ev.dataset.ev)}};
+  wd.addEventListener('cancel',e=>{if(!commit(true))e.preventDefault()});
+  const shift=n=>{if(!commit(true))return;const s=satOf(sel)+n*7,y=+toISO(s).slice(0,4);if(y<MINY||y>MAXY)return;if(y!==year)setYear(y);openDay(toISO(s))};
+  $('#prevWeek').onclick=()=>shift(-1);$('#nextWeek').onclick=()=>shift(1);
+  $('#delEvent').onclick=()=>{const r=records.find(x=>x.id===editing);editing=null;wd.close();remove(r)};
+  const wi=$('#wishDialog');$('#wishForm').onsubmit=saveWish;$('#wType').onchange=paintIdeas;$('#delWish').onclick=()=>{wi.close();remove(records.find(r=>r.id===wishId))};
+  wi.onclick=e=>{if(e.target===wi||e.target.closest('[data-close]'))return wi.close();const i=e.target.closest('[data-idea]');if(i){const x=WISH_IDEAS[$('#wType').value][i.dataset.idea];$('#wTitle').value=x[0];$('#wPlace').value=x[1]}};
+  $('#daysBtn').onclick=()=>{showDays=!showDays;store.set('wj-days',showDays?'1':'0');applyLang();renderYear()};$('#syncBtn').onclick=()=>sync(true);$('#exportBtn').onclick=downloadCSV;$('#langBtn').onclick=()=>{lang=lang==='ro'?'en':'ro';store.set('wj-lang',lang);applyLang();render()};
+  let day=todayISO();const tick=()=>{if(document.hidden)return;if(day!==todayISO()){day=todayISO();render()}sync()};
+  addEventListener('online',()=>sync());document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
+}
+restore();year=+toISO(satOf(todayISO())).slice(0,4);applyLang();wire();render();goToday();document.activeElement?.blur();sync();

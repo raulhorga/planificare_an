@@ -1,8 +1,70 @@
-<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f4fb"><meta name="description" content="Calendar anual pentru weekenduri și evenimente, sincronizat cu EtherCalc"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><title>Weekend Journal · Calendar anual</title></head><body>
-<header class="top"><div class="brand"><span class="brandmark">▦</span><div><strong>Weekend Journal</strong><small data-i="brandSub">Calendarul nostru, an după an</small></div></div><div class="toptools"><span id="syncStatus" role="status" class="status" aria-live="polite"></span><button id="themeBtn" class="btn small" aria-label="Day / night">☾</button><button id="langBtn" class="btn small" aria-label="RO / EN">EN</button></div></header>
-<main class="shell"><aside class="sidebar"><span class="eyebrow" data-i="navigation">NAVIGARE</span><button class="nav on" id="annualNav" data-view="annual"><span>▦</span><span data-i="yearView">Anul întreg</span></button><button class="nav" id="monthNav" data-view="month"><span>▤</span><span data-i="monthView">Lună detaliată</span></button><button class="nav" id="eventsNav" data-view="events"><span>☷</span><span data-i="eventsView">Toate evenimentele</span></button><div class="sideDivider"></div><p class="sideCopy" data-i="sidebarHint">Locuri și momente importante, în stilul calendarului pe hârtie.</p><a class="sheetLink" href="https://calc.domainepublic.net/glo9m1jolj7l" target="_blank" rel="noopener" data-i="openSheet">↗ Deschide EtherCalc</a></aside>
-<div class="workspace"><section class="heading"><div><span class="eyebrow" data-i="eyebrow">JURNAL DE WEEKEND</span><h1 data-i="title">Un an de amintiri și planuri.</h1><p class="sub" data-i="subtitle">Notează ce faci în fiecare weekend: evenimente mari, locuri vizitate și idei pentru mai târziu.</p></div><div class="headActions"><button class="btn" id="syncBtn" data-i="sync">↻ Sincronizează</button><button class="btn" id="exportBtn" data-i="export">↓ Export CSV</button><button class="btn primary" id="addBtn" data-i="add">＋ Eveniment</button></div></section>
-<section class="controlPanel"><div class="yearPager"><button id="prevYear" aria-label="Previous year">‹</button><strong id="yearLabel">2026</strong><button id="nextYear" aria-label="Next year">›</button><button class="todayBtn" id="todayBtn" data-i="currentYear">Anul curent</button></div><div class="rightControls"><label class="visuallyHidden" for="monthSelect" data-i="selectMonth">Alege luna</label><select id="monthSelect"></select><label class="visuallyHidden" for="searchInput" data-i="searchLabel">Caută</label><input id="searchInput" type="search" data-ph="search" placeholder="Caută un eveniment sau loc…"></div></section>
-<div class="stats" id="stats"></div><section id="annualView" class="view"><div class="sectionBar"><h2 data-i="annualTitle">Privire de ansamblu · 12 luni</h2><span data-i="annualHint">Apasă pe o zi pentru a adăuga un eveniment</span></div><div id="yearGrid" class="yearGrid"></div></section><section id="monthView" class="view" hidden><div class="sectionBar"><h2 id="detailTitle"></h2><span data-i="monthHint">Zilele de sâmbătă și duminică sunt evidențiate</span></div><div class="monthPager"><button id="prevMonth" class="btn">‹</button><button id="nextMonth" class="btn">›</button></div><div id="monthDetail" class="monthDetail"></div><div class="sectionBar spaced"><h2 data-i="monthEvents">Evenimentele lunii</h2></div><div id="monthEventList" class="eventList"></div></section><section id="eventsView" class="view" hidden><div class="sectionBar"><h2 data-i="allEvents">Evenimentele anului</h2><span data-i="eventsHint">Sortează și editează evenimentele înregistrate</span></div><div id="allEventList" class="eventList"></div></section>
-<footer><span data-i="footer">Date salvate local și sincronizate cu EtherCalc când conexiunea permite.</span><a href="https://calc.domainepublic.net/glo9m1jolj7l" target="_blank" rel="noopener">EtherCalc ↗</a></footer></div></main>
-<dialog id="eventDialog"><form id="eventForm"><div class="dialogHead"><div><span class="eyebrow" data-i="editEyebrow">EVENIMENT / LOC</span><h2 id="dialogTitle"></h2></div><button class="xbtn" type="button" data-close aria-label="Close">×</button></div><label><span data-i="dateLabel">Data</span><input id="eventDate" type="date" required></label><label><span data-i="eventLabel">Eveniment / ce am făcut</span><input id="eventTitle" maxlength="160" required data-ph="titlePlaceholder" placeholder="Ex. Festival, excursie, aniversare…"></label><label><span data-i="placeLabel">Loc / destinație</span><input id="eventPlace" maxlength="160" data-ph="placePlaceholder" placeholder="Ex. Arad, Timișoara, munte…"></label><label><span data-i="typeLabel">Tip</span><select id="eventType"><option value="event"></option><option value="trip"></option><option value="family"></option><option value="other"></option></select></label><label><span data-i="statusLabel">Stadiu</span><select id="eventState"><option value="planned"></option><option value="done"></option></select></label><label><span data-i="notesLabel">Notițe</span><textarea id="eventNotes" rows="3" maxlength="2000" data-ph="notesPlaceholder" placeholder="Detalii, persoane, impresii…"></textarea></label><div class="dialogActions"><button id="deleteBtn" type="button" class="btn danger" data-i="delete">Șterge</button><div class="dialogRight"><button type="button" class="btn" data-close data-i="cancel">Anulează</button><button class="btn primary" type="submit" data-i="save">Salvează</button></div></div></form></dialog><div id="toast" role="alert" class="toast"></div><nav class="mobileNav"><button data-view="annual" class="on"><span>▦</span><small data-i="yearView">Anul întreg</small></button><button data-view="month"><span>▤</span><small data-i="monthView">Lună detaliată</small></button><button data-view="events"><span>☷</span><small data-i="eventsView">Toate evenimentele</small></button></nav><script src="app.js" defer></script></body></html>
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14284b">
+<meta name="description" content="Săptămânile anului într-un tabel și lista de dorințe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<title>Weekend Journal</title>
+</head>
+<body>
+<header class="top">
+  <h1 id="yearTitle"></h1>
+  <div class="years"><button id="prevYear" class="sq">‹</button><button id="nextYear" class="sq">›</button></div>
+  <p data-i="intro"></p>
+  <button id="todayBtn" class="gold" data-i="today"></button>
+</header>
+<main>
+  <section>
+    <div class="row"><h2 data-i="allYear"></h2><button id="daysBtn"><i></i><span data-i="showDays"></span></button><input id="search" type="search" autocomplete="off"></div>
+    <div id="year"></div>
+  </section>
+  <section>
+    <h2 id="wishTitle"></h2>
+    <div id="wishes"></div>
+    <p class="hint" data-i="hint"></p>
+  </section>
+</main>
+<footer>
+  <button id="syncBtn"><i></i><span id="syncStatus" role="status"></span></button>
+  <button id="exportBtn" data-i="export"></button>
+  <a href="https://calc.domainepublic.net/glo9m1jolj7l" target="_blank" rel="noopener">EtherCalc</a>
+  <button id="langBtn"></button>
+</footer>
+
+<dialog id="weekDialog" aria-labelledby="weekTitle">
+  <form id="weekForm" autocomplete="off">
+    <div class="dh"><button type="button" class="sq" id="prevWeek">‹</button><h2 id="weekTitle"></h2><button type="button" class="sq" id="nextWeek">›</button><button type="button" class="sq x" data-close>×</button></div>
+    <div id="days"></div>
+    <div id="chips"></div>
+    <label class="wide"><span data-i="event"></span><input id="fTitle" maxlength="160"></label>
+    <label><span data-i="place"></span><input id="fPlace" maxlength="160" list="places"></label>
+    <label><span data-i="date"></span><input id="fDate" type="date" min="1900-01-01" max="2200-12-31"></label>
+    <label><span data-i="type"></span><select id="fType"></select></label>
+    <label><span data-i="status"></span><select id="fState"></select></label>
+    <label class="wide"><span data-i="notes"></span><textarea id="fNotes" rows="2" maxlength="2000"></textarea></label>
+    <fieldset class="wide"><legend data-i="also"></legend><div id="marks"></div></fieldset>
+    <div class="acts wide"><button type="button" id="delEvent" class="line" data-i="delete"></button><button type="submit" class="gold" data-i="save"></button></div>
+  </form>
+  <datalist id="places"></datalist>
+</dialog>
+
+<dialog id="wishDialog" aria-labelledby="wishDialogTitle">
+  <form id="wishForm" autocomplete="off">
+    <div class="dh"><h2 id="wishDialogTitle"></h2><button type="button" class="sq x" data-close>×</button></div>
+    <label class="wide"><span data-i="wish"></span><input id="wTitle" maxlength="160" required></label>
+    <label><span data-i="place"></span><input id="wPlace" maxlength="160"></label>
+    <label><span data-i="category"></span><select id="wType"></select></label>
+    <label class="wide"><span data-i="notes"></span><textarea id="wNotes" rows="2" maxlength="2000"></textarea></label>
+    <div class="wide" id="ideas"></div>
+    <div class="acts wide"><button type="button" id="delWish" class="line" data-i="delete"></button><button type="submit" class="gold" data-i="save"></button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
