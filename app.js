@@ -5,13 +5,13 @@ const SEED_TS='2026-01-01T00:00:00.000Z', MINY=1900, MAXY=2200;
 const MARKS=['star','beer','water','film','sweet','gym','book','pastry','run','people'];
 const CATS=['mountain','city','exotic','place'];
 const I18N={
-ro:{album:'Albumul',intro:'Fiecare căsuță e o săptămână: zilele lucrătoare mic, weekendul mare.',showDays:'Arată zilele',week:'Săptămâna',weekS:'S',wishes:'Dorințe văzute',today:'Azi',allYear:'Tot anul',search:'Caută',hint:'Ați ajuns acolo? Bifează dorința. Creionul o modifică sau o șterge.',free:'liber',of:'din',and:'și',prevYear:'Anul anterior',nextYear:'Anul următor',prevWeek:'Săptămâna anterioară',nextWeek:'Săptămâna următoare',close:'Închide',save:'Salvează',delete:'Șterge',edit:'Modifică',addWish:'Adaugă o dorință',editWish:'Modifică dorința',event:'Ce facem / ce am făcut',place:'Loc',date:'Data',type:'Tip',status:'Stadiu',notes:'Notițe',also:'Ce am mai făcut în ziua asta',wish:'Dorința',category:'Categorie',ideas:'Idei:',other:'+ alt eveniment',export:'Descarcă CSV',syncNow:'Sincronizează acum',
+ro:{album:'Albumul',intro:'Weekendurile cu planuri sunt albe. S e numărul săptămânii.',week:'Săptămâna',weekS:'S',wishes:'Dorințe văzute',today:'Azi',allYear:'Tot anul',search:'Caută',hint:'Ați ajuns acolo? Bifează dorința. Creionul o modifică sau o șterge.',free:'liber',of:'din',and:'și',prevYear:'Anul anterior',nextYear:'Anul următor',prevWeek:'Săptămâna anterioară',nextWeek:'Săptămâna următoare',close:'Închide',save:'Salvează',delete:'Șterge',edit:'Modifică',addWish:'Adaugă o dorință',editWish:'Modifică dorința',event:'Ce facem / ce am făcut',place:'Loc',date:'Data',type:'Tip',status:'Stadiu',notes:'Notițe',also:'Ce am mai făcut în ziua asta',wish:'Dorința',category:'Categorie',ideas:'Idei:',other:'+ alt eveniment',export:'Descarcă CSV',syncNow:'Sincronizează acum',
 daysS:['Lu','Ma','Mi','Jo','Vi','Sâ','Du'],months:['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'],monthsS:['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','noi','dec'],
 types:{event:'Eveniment',trip:'Călătorie',family:'Familie / prieteni',other:'Altele'},states:{planned:'Planificat',done:'Realizat',cancelled:'Anulat'},
 marks:{star:'Zi specială',beer:'Bere',water:'Înot',film:'Film',sweet:'Dulce',gym:'Sală',book:'Citit',pastry:'Patiserie',run:'Alergat',people:'Prieteni'},
 cats:{mountain:'Munte',city:'Orașe',exotic:'Vacanțe exotice',place:'Locuri anume'},
 deleted:'Șters.',undo:'Anulează',missing:'Scrie ce faceți și alege data.',synced:'Sincronizat',syncing:'Se sincronizează…',pending:'Salvat local',offline:'Salvat local, EtherCalc indisponibil',blocked:'Foaia EtherCalc are alt format; nu o suprascriu',exported:'Fișierul CSV a fost descărcat.'},
-en:{album:'Album',intro:'Each box is one week: weekdays small, the weekend large.',showDays:'Show days',week:'Week',weekS:'W',wishes:'Wishes seen',today:'Today',allYear:'The whole year',search:'Search',hint:'Been there? Tick the wish. The pencil edits or deletes it.',free:'free',of:'of',and:'and',prevYear:'Previous year',nextYear:'Next year',prevWeek:'Previous week',nextWeek:'Next week',close:'Close',save:'Save',delete:'Delete',edit:'Edit',addWish:'Add a wish',editWish:'Edit wish',event:'What we do / did',place:'Place',date:'Date',type:'Type',status:'Status',notes:'Notes',also:'Also on this day',wish:'Wish',category:'Category',ideas:'Ideas:',other:'+ another event',export:'Download CSV',syncNow:'Sync now',
+en:{album:'Album',intro:'Weekends with plans are white. W is the week number.',week:'Week',weekS:'W',wishes:'Wishes seen',today:'Today',allYear:'The whole year',search:'Search',hint:'Been there? Tick the wish. The pencil edits or deletes it.',free:'free',of:'of',and:'and',prevYear:'Previous year',nextYear:'Next year',prevWeek:'Previous week',nextWeek:'Next week',close:'Close',save:'Save',delete:'Delete',edit:'Edit',addWish:'Add a wish',editWish:'Edit wish',event:'What we do / did',place:'Place',date:'Date',type:'Type',status:'Status',notes:'Notes',also:'Also on this day',wish:'Wish',category:'Category',ideas:'Ideas:',other:'+ another event',export:'Download CSV',syncNow:'Sync now',
 daysS:['Mo','Tu','We','Th','Fr','Sa','Su'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],monthsS:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
 types:{event:'Event',trip:'Trip',family:'Family / friends',other:'Other'},states:{planned:'Planned',done:'Done',cancelled:'Cancelled'},
 marks:{star:'Special day',beer:'Beer',water:'Swim',film:'Film',sweet:'Sweets',gym:'Gym',book:'Reading',pastry:'Pastry',run:'Running',people:'Friends'},
@@ -20,7 +20,6 @@ deleted:'Deleted.',undo:'Undo',missing:'Write what you are doing and pick a date
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){console.warn('storage',e)}}};
-let showDays=store.get('wj-days')!=='0';
 let lang=store.get('wj-lang')==='en'?'en':'ro';
 let records=[], byDate=new Map(), marks=new Map(), dirty=false, blocked=false, busy=false, revision=0, saveTimer=null, retryTimer=null;
 let year, sel='', editing=null, wishId=null, statusKey=['syncing','warn'];
@@ -133,41 +132,32 @@ people:'<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="8" r="3"/><path d="
 star:'<path d="M12 3l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300-5.600-3.200-5.600 3.200 1.300-6.300L3 9.600l6.300-.700z"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
-/* ---------- Tabelul anului: fiecare lună o coloană, fiecare weekend o căsuță cu toată săptămâna lui ---------- */
+/* ---------- Calendarul: fiecare lună un card, cu săptămâni și zile ---------- */
 const week=sat=>Array.from({length:7},(_,i)=>toISO(sat-5+i));           // luni … duminică
 const satOf=iso=>toDay(iso)-dow(iso)+5;
-function summary(sat){
-  const ev=week(sat).flatMap(events).filter(e=>e.status!=='cancelled').sort((a,b)=>(a.type==='other')-(b.type==='other')),seen=new Set(),out=[];
-  const add=x=>{x=x.trim();const k=fold(x);if(x&&!seen.has(k)){seen.add(k);out.push(x)}};
-  for(const e of ev){e.title.split(/,|\s\/\s/).forEach(add);if(e.place&&!words(e.place).every(w=>words(e.title).includes(w)))add(e.place)}
-  return out.join(', ');
-}
 const isoWeek=sat=>{const thu=new Date((sat-2)*DAY);return 1+Math.floor((+thu-Date.UTC(thu.getUTCFullYear(),0,1))/DAY/7)};
-const spanShort=sat=>{const a=toISO(sat-5),b=toISO(sat+1),one=a.slice(5,7)===b.slice(5,7),f=x=>+x.slice(8)+(one?'':'.'+x.slice(5,7));return f(a)+'–'+f(b)};
 const spanLong=sat=>{const a=toISO(sat-5),b=toISO(sat+1),m=x=>t('months')[+x.slice(5,7)-1].toLowerCase();return `${+a.slice(8)}${a.slice(5,7)===b.slice(5,7)?'–':` ${m(a)} – `}${+b.slice(8)} ${m(b)} ${b.slice(0,4)}`};
-/* Zi cu zi: cifrele săptămânii sus, apoi ce s-a făcut; luni–vineri mic, sâmbătă și duminică mare */
+const active=iso=>events(iso).filter(e=>e.status!=='cancelled');
 function dayParts(iso){const out=[],seen=new Set(),add=x=>{x=x.trim();const k=fold(x);if(x&&!seen.has(k)){seen.add(k);out.push(x)}};
-  for(const e of events(iso)){if(e.status==='cancelled')continue;e.title.split(/,|\s\/\s/).forEach(add);if(e.place&&!words(e.place).every(w=>words(e.title).includes(w)))add(e.place)}return out}
-function daysHTML(sat,days){
-  const td=todayISO(),parts=days.map(dayParts),strip=days.map((d,i)=>`<i class="${i>4?'we ':''}${parts[i].length?'on ':''}${marks.get(d)?.has('star')?'star ':''}${d===td?'td':''}"><s>${+d.slice(8)}</s><u>${t('daysS')[i][0]}</u></i>`).join('');
+  for(const e of active(iso)){e.title.split(/,|\s\/\s/).forEach(add);if(e.place&&!words(e.place).every(w=>words(e.title).includes(w)))add(e.place)}return out}
+const countText=n=>lang==='ro'?`${n} ${n===1?'eveniment':n%100>0&&n%100<20?'evenimente':'de evenimente'}`:`${n} event${n===1?'':'s'}`;
+function weekHTML(sat,pre,td,q){
+  const days=week(sat),inside=days.map(d=>d.startsWith(pre)),parts=days.map((d,i)=>inside[i]?dayParts(d):[]);
+  const match=d=>!q||events(d).some(e=>fold([e.title,e.place,e.notes].join(' ')).includes(q));
+  const tiles=days.map((d,i)=>inside[i]?`<button class="day${i>4?' we':''}${parts[i].length?' on':''}${d===td?' td':''}${match(d)?'':' dim'}" style="grid-column:${i+2}" data-date="${d}" aria-label="${esc(`${t('daysS')[i]} ${+d.slice(8)} ${t('months')[+d.slice(5,7)-1]}: ${parts[i].join(', ')||t('free')}`)}" title="${esc(parts[i].join(', '))}"><b>${+d.slice(8)}</b>${marks.get(d)?.has('star')?'<i>★</i>':''}</button>`:'').join('');
+  // zilele la rând cu același lucru primesc o singură etichetă; weekendul rămâne separat
   const groups=[];parts.forEach((p,i)=>{if(!p.length)return;const g=groups.at(-1);
-    if(g&&g.to===i-1&&i!==5&&(i<5?fold(g.p[0])===fold(p[0]):fold(g.p.join())===fold(p.join()))){g.to=i;p.forEach(x=>{if(!g.p.some(y=>fold(y)===fold(x)))g.p.push(x)})}else groups.push({from:i,to:i,p:[...p]})});
-  const D=t('daysS'),line=(c,from,to,text)=>`<span class="${c}"><b>${D[from]}${to>from?'–'+D[to]:''}</b> ${esc(text)}</span>`;
-  let h=groups.map(g=>line(g.from>4?'big':'small',g.from,g.to,g.p.join(', '))).join('');
-  if(!parts[5].length&&!parts[6].length)h+=line('big none',5,6,t('free'));
-  return `<em><b>${t('weekS')}${isoWeek(sat)}</b> <u class="span">${spanShort(sat)}</u></em><div class="strip">${strip}</div>${h}`;
+    if(g&&g.to===i-1&&i!==5&&(i<5?fold(g.p[0])===fold(p[0]):fold(g.p.join())===fold(p.join()))&&match(days[i])===g.m){g.to=i;p.forEach(x=>{if(!g.p.some(y=>fold(y)===fold(x)))g.p.push(x)})}else groups.push({from:i,to:i,p:[...p],m:match(days[i])})});
+  return `<div class="wk${sat===satOf(td)?' cur':''}"><span class="no">${t('weekS')}${isoWeek(sat)}</span>${tiles}${groups.map(g=>`<span class="lab${g.from>4?' we':''}${g.to>g.from?' span':''}${g.m?'':' dim'}" style="grid-column:${g.from+2}/${g.to+3}" aria-hidden="true"><span style="--n:${Math.max(...g.p.join(', ').split(' ').map(x=>x.length))}">${esc(g.p.join(', '))}</span></span>`).join('')}</div>`;
 }
 function renderYear(){
-  const td=todayISO(),next=satOf(td),q=fold($('#search').value.trim());
+  const td=todayISO(),q=fold($('#search').value.trim());
   $('#yearTitle').textContent=`${t('album')} ${year}`;
   $('#year').innerHTML=Array.from({length:12},(_,m)=>{
-    const pre=`${year}-${p2(m+1)}`;let s=satOf(pre+'-01'),h='';if(!toISO(s).startsWith(pre))s+=7;
-    for(;toISO(s).startsWith(pre);s+=7){
-      const text=summary(s),days=week(s),star=days.some(d=>marks.get(d)?.has('star')),all=days.flatMap(events),match=!q||all.some(e=>fold([e.title,e.place,e.notes].join(' ')).includes(q));
-      const inner=showDays?daysHTML(s,days):`<em><b>${t('weekS')}${isoWeek(s)}</b> <u>${spanShort(s)}</u></em><span>${star?'<i class="st">★</i> ':''}${esc(text||t('free'))}</span>`;
-      h+=`<button class="w${text?'':' free'}${s===next?' next':''}${match?'':' dim'}" data-sat="${s}" title="${esc(text)}">${inner}</button>`;
-    }
-    return `<div class="m${td.startsWith(pre)?' now':''}"><h3>${t('monthsS')[m]}</h3>${h}</div>`}).join('');
+    const pre=`${year}-${p2(m+1)}`,last=toISO(toDay(m<11?`${year}-${p2(m+2)}-01`:`${year+1}-01-01`)-1);let h='',n=0;
+    for(let s=satOf(pre+'-01');s<=satOf(last);s+=7)h+=weekHTML(s,pre,td,q);
+    for(let d=toDay(pre+'-01');d<=toDay(last);d++)n+=active(toISO(d)).length;
+    return `<article class="m${td.startsWith(pre)?' now':''}"><header><h3>${t('months')[m]}</h3>${n?`<span>${countText(n)}</span>`:''}</header><div class="wk heads"><span></span>${t('daysS').map((d,i)=>`<span class="${i>4?'we':''}">${d}</span>`).join('')}</div>${h}</article>`}).join('');
 }
 
 /* ---------- Dorințele: tabel pe categorii ---------- */
@@ -178,7 +168,7 @@ function renderWishes(){
     return `<div><h3>${esc(t('cats')[c])}, ${seen(a)} ${t('of')} ${a.length}</h3>${a.map(r=>`<div class="wish${r.status==='done'?' done':''}"><button class="tick" data-wish="${esc(r.id)}" aria-pressed="${r.status==='done'}" title="${esc([r.title,r.place,r.notes].filter(Boolean).join('\n'))}"><i></i><span>${esc(r.title)}</span></button><button class="edit" data-edit="${esc(r.id)}" aria-label="${esc(t('edit')+': '+r.title)}" title="${esc(t('edit'))}">✎</button></div>`).join('')}<button class="plus" data-add="${c}">+ ${esc(t('addWish'))}</button></div>`}).join('');
 }
 function render(){
-  const a=document.activeElement,k=a&&['data-sat','data-wish','data-edit','data-add'].find(x=>a.hasAttribute?.(x)),v=k&&a.getAttribute(k);
+  const a=document.activeElement,k=a&&['data-date','data-wish','data-edit','data-add'].find(x=>a.hasAttribute?.(x)),v=k&&a.getAttribute(k);
   renderYear();renderWishes();if($('#weekDialog').open)paintWeek();
   if(k)$(`[${k}="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
 }
@@ -220,17 +210,18 @@ function saveWish(e){e.preventDefault();const title=$('#wTitle').value.trim();if
 let toastTimer;function toast(msg,undo){const el=$('#toast');el.textContent=msg;if(undo){const b=document.createElement('button');b.type='button';b.textContent=t('undo');b.onclick=()=>{undo();el.className=''};el.append(b)}
   ($('dialog[open]')||document.body).append(el);el.className='show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',undo?7000:3500)}
 function setYear(y){if(y<MINY||y>MAXY)return;year=y;renderYear()}
-function goToday(){$('#search').value='';setYear(+toISO(satOf(todayISO())).slice(0,4));const c=$(`[data-sat="${satOf(todayISO())}"]`);if(!c)return;const m=c.closest('.m'),b=m.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)m.scrollIntoView({block:'center'});c.focus({preventScroll:true})}
-function applyLang(){$('#daysBtn').setAttribute('aria-pressed',showDays);document.documentElement.lang=lang;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#search').placeholder=t('search');$('#search').setAttribute('aria-label',t('search'));$('#langBtn').textContent=lang==='ro'?'English':'Română';
+function goToday(){$('#search').value='';const td=todayISO();setYear(+td.slice(0,4));const c=$(`[data-date="${td}"]`),m=c.closest('.m'),b=m.getBoundingClientRect(),top=$('.top').offsetHeight;
+  if(b.top<top||b.bottom>innerHeight)scrollBy({top:b.top-top-Math.max(12,(innerHeight-top-b.height)/2),behavior:'instant'});c.focus({preventScroll:true})}
+function applyLang(){document.documentElement.lang=lang;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#search').placeholder=t('search');$('#search').setAttribute('aria-label',t('search'));$('#langBtn').textContent=lang==='ro'?'English':'Română';
   for(const k of['prevYear','nextYear','prevWeek','nextWeek'])$('#'+k).setAttribute('aria-label',t(k));$$('[data-close]').forEach(b=>b.setAttribute('aria-label',t('close')));setStatus(...statusKey)}
 function downloadCSV(){const url=URL.createObjectURL(new Blob(['\uFEFF'+serialize(records)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`weekend-journal-${todayISO()}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast(t('exported'))}
 function wire(){
   $('#prevYear').onclick=()=>setYear(year-1);$('#nextYear').onclick=()=>setYear(year+1);$('#todayBtn').onclick=goToday;$('#search').oninput=renderYear;
-  $('#year').onclick=e=>{const w=e.target.closest('[data-sat]');if(!w)return;const s=+w.dataset.sat,d=week(s);openDay([d[5],d[6],...d.slice(0,5)].find(x=>events(x).some(v=>v.status!=='cancelled'))||d[5])};
+  $('#year').onclick=e=>{const d=e.target.closest('[data-date]');if(d)openDay(d.dataset.date)};
   $('#wishes').onclick=e=>{const w=e.target.closest('[data-wish]'),ed=e.target.closest('[data-edit]'),ad=e.target.closest('[data-add]');
     if(ed)openWish(ed.dataset.edit);else if(ad)openWish(null,ad.dataset.add);else if(w){const r=records.find(x=>x.id===w.dataset.wish),done=r.status!=='done';mutate({...r,status:done?'done':'planned',updated_at:now()})}};
   const wd=$('#weekDialog');
-  $('#weekForm').onsubmit=e=>{e.preventDefault();const d=$('#fDate').value;if(!$('#fTitle').value.trim()&&!editing&&!$('#fPlace').value.trim()&&!$('#fNotes').value.trim())return wd.close();if(!commit(true))return;wd.close();const y=+toISO(satOf(d)).slice(0,4);if(y!==year)setYear(y)};
+  $('#weekForm').onsubmit=e=>{e.preventDefault();const d=$('#fDate').value;if(!$('#fTitle').value.trim()&&!editing&&!$('#fPlace').value.trim()&&!$('#fNotes').value.trim())return wd.close();if(!commit(true))return;wd.close();const y=+d.slice(0,4);if(y!==year)setYear(y)};
   wd.onclick=e=>{const c=s=>e.target.closest(s);if(e.target===wd||c('[data-close]')){if(commit(true))wd.close();return}
     const day=c('[data-day]'),ev=c('[data-ev]'),mk=c('[data-mark]');
     if(mk)toggleMark(mk.dataset.mark);else if(day){if(commit(true))openDay(day.dataset.day)}else if(ev){if(commit(true))openDay(sel,ev.dataset.ev)}};
@@ -240,8 +231,8 @@ function wire(){
   $('#delEvent').onclick=()=>{const r=records.find(x=>x.id===editing);editing=null;wd.close();remove(r)};
   const wi=$('#wishDialog');$('#wishForm').onsubmit=saveWish;$('#wType').onchange=paintIdeas;$('#delWish').onclick=()=>{wi.close();remove(records.find(r=>r.id===wishId))};
   wi.onclick=e=>{if(e.target===wi||e.target.closest('[data-close]'))return wi.close();const i=e.target.closest('[data-idea]');if(i){const x=WISH_IDEAS[$('#wType').value][i.dataset.idea];$('#wTitle').value=x[0];$('#wPlace').value=x[1]}};
-  $('#daysBtn').onclick=()=>{showDays=!showDays;store.set('wj-days',showDays?'1':'0');applyLang();renderYear()};$('#syncBtn').onclick=()=>sync(true);$('#exportBtn').onclick=downloadCSV;$('#langBtn').onclick=()=>{lang=lang==='ro'?'en':'ro';store.set('wj-lang',lang);applyLang();render()};
+  $('#syncBtn').onclick=()=>sync(true);$('#exportBtn').onclick=downloadCSV;$('#langBtn').onclick=()=>{lang=lang==='ro'?'en':'ro';store.set('wj-lang',lang);applyLang();render()};
   let day=todayISO();const tick=()=>{if(document.hidden)return;if(day!==todayISO()){day=todayISO();render()}sync()};
   addEventListener('online',()=>sync());document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
 }
-restore();year=+toISO(satOf(todayISO())).slice(0,4);applyLang();wire();render();goToday();document.activeElement?.blur();sync();
+restore();year=+todayISO().slice(0,4);applyLang();wire();render();goToday();document.activeElement?.blur();sync();
